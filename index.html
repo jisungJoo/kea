@@ -32,6 +32,39 @@
     --reader-size:1.18rem;
     --reader-leading:2.05;
   }
+  body.dark{
+    --paper:#1a1714;
+    --paper-deep:#242018;
+    --ink:#e8e0d0;
+    --ink-soft:#a89880;
+    --ink-faint:#6a5f50;
+    --accent:#c8935a;
+    --accent-deep:#e0aa70;
+    --gold:#c8a050;
+    --line:#332e28;
+    --card:#221f1b;
+    --shadow:rgba(0,0,0,.4);
+    --hl-yellow:rgba(180,160,40,.32);
+    --hl-green:rgba(60,140,80,.28);
+    --hl-blue:rgba(50,100,180,.28);
+    --hl-pink:rgba(180,60,100,.28);
+  }
+  /* 다크모드 토글 */
+  .toggle-wrap{display:flex;align-items:center;gap:.7rem;}
+  .toggle{position:relative;width:44px;height:26px;flex-shrink:0;}
+  .toggle input{opacity:0;width:0;height:0;position:absolute;}
+  .toggle-track{
+    position:absolute;inset:0;border-radius:13px;
+    background:var(--line);transition:background .25s;cursor:pointer;
+  }
+  .toggle input:checked + .toggle-track{background:var(--accent);}
+  .toggle-thumb{
+    position:absolute;top:3px;left:3px;
+    width:20px;height:20px;border-radius:50%;
+    background:#fff;transition:transform .25s;pointer-events:none;
+    box-shadow:0 1px 3px rgba(0,0,0,.2);
+  }
+  .toggle input:checked ~ .toggle-thumb{transform:translateX(18px);}
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   html,body{height:100%;overscroll-behavior:none;}
   body{
@@ -539,6 +572,14 @@
         <button id="lineMinus">−</button><span id="lineVal">2.0</span><button id="linePlus">+</button>
       </div>
     </div>
+    <div class="set-row">
+      <span class="lbl">다크 모드</span>
+      <label class="toggle">
+        <input type="checkbox" id="darkToggle">
+        <div class="toggle-track"></div>
+        <div class="toggle-thumb"></div>
+      </label>
+    </div>
     <div style="padding:.8rem .6rem 0;">
       <button class="set-row-btn" id="changePwBtn">🔒 비밀번호 변경</button>
     </div>
@@ -597,7 +638,7 @@ let DB={krv:null,kjv:null,hanja:null};      // loaded lazily
 let state={
   book:1, chapter:1, version:'krv'
 };
-let settings=JSON.parse(localStorage.getItem('bn_settings')||'{"font":18,"line":2.0}');
+let settings=JSON.parse(localStorage.getItem('bn_settings')||'{"font":18,"line":2.0,"dark":false}');
 let marks=JSON.parse(localStorage.getItem('bn_marks')||'{}');   // "b-c-v":"yellow"
 let notes=JSON.parse(localStorage.getItem('bn_notes')||'{}');   // "b-c-v":{text,ts}
 let lastPos=JSON.parse(localStorage.getItem('bn_pos')||'null');
@@ -621,6 +662,11 @@ function applyTypography(){
   document.documentElement.style.setProperty('--reader-leading',settings.line);
   $('#fontVal').textContent=settings.font;
   $('#lineVal').textContent=settings.line.toFixed(1);
+}
+function applyDark(dark){
+  document.body.classList.toggle('dark', dark);
+  const t=$('#darkToggle');
+  if(t) t.checked=dark;
 }
 
 // KRV/한자 텍스트 렌더: 원문자→sup.fn, 단락제목은 별도 para-head 행으로
@@ -651,12 +697,15 @@ async function ensureData(ver){
 /* ============ RENDER READER ============ */
 async function render(){
   const {book,chapter,version}=state;
+  // JSON 키는 항상 문자열
+  const bk=String(book), ck=String(chapter);
   $('#refLabel').textContent=`${bookName(book)} ${chapter}장`;
-  const mustFetch = (version==='dual'  ? ['krv','kjv']
-                   : version==='hanja' ? ['hanja']
-                   : version==='kjv'   ? ['kjv']
-                   : ['krv']).some(v=>!DB[v]);
-  if(mustFetch) $('#loading').style.display='grid';
+
+  const needKeys = version==='dual'  ? ['krv','kjv']
+                 : version==='hanja' ? ['hanja']
+                 : version==='kjv'   ? ['kjv']
+                 : ['krv'];
+  if(needKeys.some(v=>!DB[v])) $('#loading').style.display='grid';
   await ensureData(version);
   $('#loading').style.display='none';
 
@@ -664,41 +713,42 @@ async function render(){
   main.scrollTop=0;
   let html=`<div class="chap-head"><div class="bk">${bookName(book)}</div><div class="num">${chapter}</div></div>`;
 
-  // 사용할 주 DB 결정
-  const srcDB = version==='kjv' ? DB.kjv
+  const srcDB = version==='kjv'   ? DB.kjv
               : version==='hanja' ? DB.hanja
               : DB.krv;
-  const chap = srcDB[book]&&srcDB[book][chapter] ? srcDB[book][chapter] : {};
+
+  if(!srcDB){ main.innerHTML=html; return; }
+
+  const chap = (srcDB[bk]&&srcDB[bk][ck]) ? srcDB[bk][ck] : {};
   const verseNums = Object.keys(chap).map(Number).sort((a,b)=>a-b);
 
   for(const v of verseNums){
+    const vk=String(v);
     const k=key(book,chapter,v);
     const hl=marks[k]?` hl-${marks[k]}`:'';
     const note=notes[k]?' has-note':'';
 
     if(version==='dual'){
-      const krEntry = DB.krv[book]&&DB.krv[book][chapter]&&DB.krv[book][chapter][v];
+      const krEntry = DB.krv&&DB.krv[bk]&&DB.krv[bk][ck]&&DB.krv[bk][ck][vk];
       const {head, body} = renderKrv(krEntry);
-      const en = (DB.kjv[book]&&DB.kjv[book][chapter]&&DB.kjv[book][chapter][v])||'';
+      const en = (DB.kjv&&DB.kjv[bk]&&DB.kjv[bk][ck]&&DB.kjv[bk][ck][vk])||'';
       if(head) html+=`<span class="para-head">${head}</span>`;
       html+=`<span class="verse${hl}${note}" data-v="${v}"><span class="vn">${v}</span>${body}</span>`;
       html+=`<span class="verse dual-en" data-v="${v}"><span class="vn">${v}</span>${en}</span>`;
     }else if(version==='kjv'){
-      const en = (DB.kjv[book]&&DB.kjv[book][chapter]&&DB.kjv[book][chapter][v])||'';
+      const en=(chap[vk])||'';
       html+=`<span class="verse${hl}${note}" data-v="${v}"><span class="vn">${v}</span>${en}</span>`;
     }else{
-      // krv 또는 hanja
-      const entry = chap[v];
-      const {head, body} = renderKrv(entry);
+      const entry=chap[vk];
+      const {head, body}=renderKrv(entry);
       if(head) html+=`<span class="para-head">${head}</span>`;
       html+=`<span class="verse${hl}${note}" data-v="${v}"><span class="vn">${v}</span>${body}</span>`;
     }
   }
 
-  const maxCh=META.chapters[book];
-  const totalBooks=66;
+  const maxCh=META.chapters[bk];
   const atFirst=(book===1&&chapter===1);
-  const atLast=(book===totalBooks&&chapter===maxCh);
+  const atLast=(book===66&&chapter===maxCh);
   html+=`<div class="chap-nav">
     <button id="prevCh" ${atFirst?'disabled':''}>‹ 이전</button>
     <button id="nextCh" ${atLast?'disabled':''}>다음 ›</button>
@@ -707,25 +757,22 @@ async function render(){
   main.innerHTML=html;
   save.pos();
 
-  $('#prevCh') && ($('#prevCh').onclick=()=>navChapter(-1));
-  $('#nextCh') && ($('#nextCh').onclick=()=>navChapter(1));
+  $('#prevCh')&&($('#prevCh').onclick=()=>navChapter(-1));
+  $('#nextCh')&&($('#nextCh').onclick=()=>navChapter(1));
 
-  // 난하주 번호 클릭
   $$('#reader sup.fn').forEach(sup=>{
     sup.onclick=e=>{
       e.stopPropagation();
-      const verseEl = sup.closest('.verse');
-      const v = parseInt(verseEl.dataset.v);
-      const num = sup.textContent;
-      const srcEntry = (version==='hanja'?DB.hanja:DB.krv);
-      const entry = srcEntry[book]&&srcEntry[book][chapter]&&srcEntry[book][chapter][v];
-      const fn = entry&&entry.fn ? entry.fn.find(f=>f.n===num) : null;
+      const vk=String(sup.closest('.verse').dataset.v);
+      const num=sup.textContent;
+      const se=version==='hanja'?DB.hanja:DB.krv;
+      const entry=se&&se[bk]&&se[bk][ck]&&se[bk][ck][vk];
+      const fn=entry&&entry.fn?entry.fn.find(f=>f.n===num):null;
       if(!fn) return;
-      showFnPopup(sup, num, fn.d);
+      showFnPopup(sup,num,fn.d);
     };
   });
 
-  // verse tap
   $$('#reader .verse:not(.dual-en)').forEach(el=>{
     el.onclick=(e)=>{
       if(e.target.classList.contains('fn')) return;
@@ -867,7 +914,7 @@ function renderPicker(){
 /* ============ VERSE ACTION ============ */
 let curVerse=null;
 function getKrvText(b,c,v){
-  const entry=DB.krv&&DB.krv[b]&&DB.krv[b][c]&&DB.krv[b][c][v];
+  const entry=DB.krv&&DB.krv[String(b)]&&DB.krv[String(b)][String(c)]&&DB.krv[String(b)][String(c)][String(v)];
   if(!entry) return '';
   return entry.t||entry;
 }
@@ -904,7 +951,7 @@ function openNoteEditor(b,c,v){
   editKey=key(b,c,v);
   const kr=getKrvText(b,c,v);
   $('#noteEditTitle').textContent=`${bookName(b)} ${c}:${v}`;
-  $('#noteEditVerse').innerHTML=renderKrv({t:kr});
+  $('#noteEditVerse').innerHTML=renderKrv(DB.krv&&DB.krv[String(b)]&&DB.krv[String(b)][String(c)]?DB.krv[String(b)][String(c)][String(v)]:null).body;
   $('#noteText').value=notes[editKey]?notes[editKey].text:'';
   closeSheets();
   openSheet('noteEditSheet');
@@ -973,7 +1020,7 @@ async function doSearch(q){
     if(!src[b])continue;
     for(const c in src[b]){
       for(const v in src[b][c]){
-        const entry=src[b][c][v];
+        const entry=src[String(b)][String(c)][String(v)];
         const raw = entry && entry.t ? entry.t : (entry||'');
         const plain=raw.replace(/<[^>]+>/g,'');
         if(plain.toLowerCase().includes(lowQ)){
@@ -1009,6 +1056,7 @@ $('#fontPlus').onclick=()=>{settings.font=Math.min(28,settings.font+1);applyTypo
 $('#fontMinus').onclick=()=>{settings.font=Math.max(14,settings.font-1);applyTypography();save.settings();};
 $('#linePlus').onclick=()=>{settings.line=Math.min(2.8,+(settings.line+0.1).toFixed(1));applyTypography();save.settings();};
 $('#lineMinus').onclick=()=>{settings.line=Math.max(1.4,+(settings.line-0.1).toFixed(1));applyTypography();save.settings();};
+$('#darkToggle').onchange=e=>{settings.dark=e.target.checked;applyDark(settings.dark);save.settings();render();};
 
 /* ============ SWIPE (chapter nav) ============ */
 let tsx=0,tsy=0;
@@ -1071,8 +1119,8 @@ function initLock(){
   submit.onclick = tryUnlock;
   input.onkeydown = e=>{ if(e.key==='Enter') tryUnlock(); };
 
-  // 비밀번호 변경 (잠금 화면 하단 버튼)
-  changeBtn.onclick = ()=> openPwChange(true);
+  // 비밀번호 변경 (잠금 화면 하단 버튼 — 제거됐으면 null)
+  if(changeBtn) changeBtn.onclick = ()=> openPwChange(true);
 }
 
 function openPwChange(fromLock=false){
@@ -1096,6 +1144,7 @@ function openPwChange(fromLock=false){
 /* ============ INIT ============ */
 initLock();
 applyTypography();
+applyDark(!!settings.dark);
 $$('.vtab').forEach(t=>t.classList.toggle('on',t.dataset.v===state.version));
 render();
 

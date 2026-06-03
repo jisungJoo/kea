@@ -1,5 +1,5 @@
-const CACHE='bible-note-v1';
-const ASSETS=['./','./index.html','./manifest.json','./krv.json','./kjv.json','./icon-180.png','./icon-512.png'];
+const CACHE='bible-note-v3';
+const ASSETS=['./','./index.html','./manifest.json','./krv.json','./kjv.json','./krv_hanja.json','./icon-180.png','./icon-512.png'];
 
 self.addEventListener('install',e=>{
   self.skipWaiting();
