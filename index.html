@@ -228,9 +228,19 @@
   }
   .book-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.45rem;padding:0 .3rem;}
   .book-cell{
-    padding:.7rem .2rem;border-radius:11px;border:1px solid var(--line);
+    height:52px;padding:.2rem;border-radius:11px;border:1px solid var(--line);
     background:var(--card);font-family:'Noto Serif KR';font-size:.78rem;font-weight:500;
-    color:var(--ink-soft);text-align:center;line-height:1.25;word-break:keep-all;
+    color:var(--ink-soft);text-align:center;line-height:1.2;word-break:keep-all;
+    display:flex;align-items:center;justify-content:center;
+    overflow:hidden;
+  }
+  /* 긴 이름은 글자 자동 축소 */
+  .book-cell span{
+    display:block;width:100%;text-align:center;
+    font-size:inherit;
+    overflow:hidden;
+    /* clamp: 최소 .55rem까지 줄임 */
+    font-size:clamp(.55rem,.78rem,1rem);
   }
   .book-cell.on{background:var(--accent);color:#fff;border-color:var(--accent);}
   .book-cell:active{transform:scale(.95);}
@@ -783,11 +793,11 @@ function renderPicker(){
     $('#pickerTitle').textContent='성경 선택';
     let h='<div class="testament-lbl">구약</div><div class="book-grid">';
     for(let b=1;b<=OT_END;b++){
-      h+=`<button class="book-cell${b===state.book?' on':''}" data-b="${b}">${META.books_kr[b-1]}</button>`;
+      h+=`<button class="book-cell${b===state.book?' on':''}" data-b="${b}"><span>${META.books_kr[b-1]}</span></button>`;
     }
     h+='</div><div class="testament-lbl">신약</div><div class="book-grid">';
     for(let b=OT_END+1;b<=66;b++){
-      h+=`<button class="book-cell${b===state.book?' on':''}" data-b="${b}">${META.books_kr[b-1]}</button>`;
+      h+=`<button class="book-cell${b===state.book?' on':''}" data-b="${b}"><span>${META.books_kr[b-1]}</span></button>`;
     }
     h+='</div>';
     body.innerHTML=h;
@@ -854,9 +864,9 @@ $('#vaNote').onclick=()=>{openNoteEditor(curVerse.b,curVerse.c,curVerse.v);};
 let editKey=null;
 function openNoteEditor(b,c,v){
   editKey=key(b,c,v);
-  const kr=(DB.krv&&DB.krv[b]&&DB.krv[b][c]&&DB.krv[b][c][v])||'';
+  const kr=getKrvText(b,c,v);
   $('#noteEditTitle').textContent=`${bookName(b)} ${c}:${v}`;
-  $('#noteEditVerse').innerHTML=kr;
+  $('#noteEditVerse').innerHTML=renderKrv({t:kr});
   $('#noteText').value=notes[editKey]?notes[editKey].text:'';
   closeSheets();
   openSheet('noteEditSheet');
