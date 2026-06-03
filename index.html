@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="성경과 노트">
+<meta name="theme-color" content="#f4efe6">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>성경과 노트</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Serif+KR:wght@400;500;700&display=swap');
+
+  :root{
+    --paper:#f4efe6;
+    --paper-deep:#ece4d6;
+    --ink:#2b2620;
+    --ink-soft:#5c5446;
+    --ink-faint:#8a8170;
+    --accent:#8b5e34;
+    --accent-deep:#6b4423;
+    --gold:#a9853f;
+    --line:#ddd2bf;
+    --card:#fbf8f1;
+    --shadow:rgba(70,55,30,.13);
+    --hl-yellow:#f6e58d;
+    --hl-green:#bfe3b0;
+    --hl-blue:#acd1e8;
+    --hl-pink:#f3b6c6;
+    --reader-size:1.18rem;
+    --reader-leading:2.05;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;overscroll-behavior:none;}
+  body{
+    font-family:'Noto Serif KR',serif;
+    background:var(--paper);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    display:flex;flex-direction:column;
+    height:100dvh;overflow:hidden;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.035'/%3E%3C/svg%3E");
+    mix-blend-mode:multiply;
+  }
+
+  /* ---------- Top bar ---------- */
+  header{
+    position:relative;z-index:5;
+    padding:calc(env(safe-area-inset-top) + .55rem) 1rem .55rem;
+    background:linear-gradient(180deg,var(--paper) 60%,rgba(244,239,230,.6));
+    border-bottom:1px solid var(--line);
+    display:flex;align-items:center;gap:.6rem;
+    flex-shrink:0;
+  }
+  .ref-btn{
+    font-family:'Gowun Batang',serif;font-weight:700;
+    font-size:1.18rem;color:var(--ink);
+    background:none;border:none;display:flex;align-items:center;gap:.35rem;
+    flex:1;text-align:left;letter-spacing:-.01em;
+  }
+  .ref-btn .chev{font-size:.7rem;color:var(--accent);transform:translateY(1px);}
+  .top-ico{
+    width:40px;height:40px;border:none;background:var(--card);
+    border:1px solid var(--line);border-radius:11px;
+    display:grid;place-items:center;color:var(--ink-soft);
+    box-shadow:0 1px 2px var(--shadow);
+  }
+  .top-ico:active{transform:scale(.92);}
+  .top-ico svg{width:19px;height:19px;}
+
+  /* ---------- Version tabs ---------- */
+  .vtabs{
+    display:flex;gap:.4rem;padding:.55rem 1rem;z-index:5;position:relative;
+    border-bottom:1px solid var(--line);flex-shrink:0;background:var(--paper);
+  }
+  .vtab{
+    font-family:'Noto Serif KR';font-size:.82rem;font-weight:500;
+    padding:.34rem .85rem;border-radius:999px;border:1px solid var(--line);
+    background:transparent;color:var(--ink-faint);
+  }
+  .vtab.on{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+  .vtab.dual.on{background:var(--accent);border-color:var(--accent);}
+
+  /* ---------- Reader ---------- */
+  main{
+    flex:1;overflow-y:auto;position:relative;z-index:1;
+    -webkit-overflow-scrolling:touch;
+    padding:1.4rem 1.25rem 6rem;
+  }
+  .chap-head{
+    text-align:center;margin:.3rem 0 1.6rem;
+  }
+  .chap-head .bk{
+    font-family:'Gowun Batang';font-weight:700;font-size:1.05rem;
+    color:var(--accent-deep);letter-spacing:.02em;
+  }
+  .chap-head .num{
+    font-family:'Gowun Batang';font-weight:700;
+    font-size:3.4rem;line-height:1;color:var(--ink);margin-top:.1rem;
+    position:relative;display:inline-block;
+  }
+  .chap-head .num::after{
+    content:"";position:absolute;left:50%;bottom:-.55rem;transform:translateX(-50%);
+    width:46px;height:2px;background:var(--gold);border-radius:2px;
+  }
+
+  .verse{
+    display:block;font-size:var(--reader-size);line-height:var(--reader-leading);
+    color:var(--ink);margin:0;padding:.18rem .3rem;border-radius:7px;
+    transition:background .25s;position:relative;
+    word-break:keep-all;
+  }
+  .verse .vn{
+    font-family:'Gowun Batang';font-weight:700;font-size:.72em;
+    color:var(--accent);vertical-align:.32em;margin-right:.32em;
+    user-select:none;
+  }
+  .verse.dual-en{
+    font-family:Georgia,serif;color:var(--ink-soft);font-size:calc(var(--reader-size) - .08rem);
+    font-style:italic;margin-bottom:.7rem;padding-top:0;
+  }
+  .verse.dual-en .vn{font-style:normal;}
+  .verse.sel{background:var(--paper-deep);}
+  .verse.hl-yellow{background:var(--hl-yellow);}
+  .verse.hl-green{background:var(--hl-green);}
+  .verse.hl-blue{background:var(--hl-blue);}
+  .verse.hl-pink{background:var(--hl-pink);}
+  .verse.has-note::after{
+    content:"";position:absolute;left:-.05rem;top:.5rem;
+    width:5px;height:5px;border-radius:50%;background:var(--accent);
+  }
+  .verse font{color:var(--accent-deep)!important;font-weight:500;}
+
+  /* chapter nav arrows */
+  .chap-nav{
+    display:flex;justify-content:space-between;margin-top:2.5rem;gap:.8rem;
+  }
+  .chap-nav button{
+    flex:1;padding:.85rem;border:1px solid var(--line);background:var(--card);
+    border-radius:13px;font-family:'Gowun Batang';font-weight:700;color:var(--ink-soft);
+    font-size:.92rem;display:flex;align-items:center;justify-content:center;gap:.4rem;
+    box-shadow:0 1px 3px var(--shadow);
+  }
+  .chap-nav button:active{transform:scale(.97);}
+  .chap-nav button:disabled{opacity:.35;}
+
+  /* loading */
+  .loading{position:absolute;inset:0;display:grid;place-items:center;z-index:3;}
+  .loading .spin{
+    width:30px;height:30px;border:3px solid var(--line);
+    border-top-color:var(--accent);border-radius:50%;animation:sp .8s linear infinite;
+  }
+  @keyframes sp{to{transform:rotate(360deg);}}
+
+  /* ---------- Bottom nav ---------- */
+  nav.bottom{
+    position:fixed;bottom:0;left:0;right:0;z-index:6;
+    display:flex;background:var(--card);
+    border-top:1px solid var(--line);
+    padding-bottom:env(safe-area-inset-bottom);
+    box-shadow:0 -2px 12px var(--shadow);
+  }
+  nav.bottom button{
+    flex:1;background:none;border:none;padding:.6rem 0 .55rem;
+    display:flex;flex-direction:column;align-items:center;gap:.18rem;
+    color:var(--ink-faint);font-family:'Noto Serif KR';font-size:.66rem;
+  }
+  nav.bottom button svg{width:21px;height:21px;}
+  nav.bottom button.on{color:var(--accent);}
+
+  /* ---------- Sheets / overlays ---------- */
+  .scrim{
+    position:fixed;inset:0;background:rgba(43,38,32,.45);z-index:10;
+    opacity:0;pointer-events:none;transition:opacity .28s;
+    backdrop-filter:blur(2px);
+  }
+  .scrim.show{opacity:1;pointer-events:auto;}
+
+  .sheet{
+    position:fixed;left:0;right:0;bottom:0;z-index:11;
+    background:var(--paper);border-radius:22px 22px 0 0;
+    max-height:85dvh;display:flex;flex-direction:column;
+    transform:translateY(102%);transition:transform .33s cubic-bezier(.32,.72,0,1);
+    box-shadow:0 -6px 30px rgba(43,38,32,.25);
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  .sheet.show{transform:translateY(0);}
+  .sheet .grip{width:42px;height:5px;background:var(--line);border-radius:3px;margin:.7rem auto .2rem;flex-shrink:0;}
+  .sheet h2{
+    font-family:'Gowun Batang';font-weight:700;font-size:1.15rem;
+    padding:.6rem 1.3rem .8rem;flex-shrink:0;letter-spacing:-.01em;
+    display:flex;align-items:center;justify-content:space-between;
+  }
+  .sheet h2 .x{font-size:1rem;color:var(--ink-faint);background:none;border:none;padding:.2rem;}
+  .sheet-body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 1rem 1.5rem;}
+
+  /* book grid */
+  .testament-lbl{
+    font-family:'Gowun Batang';font-weight:700;font-size:.78rem;color:var(--accent-deep);
+    padding:.9rem .6rem .5rem;letter-spacing:.06em;
+  }
+  .book-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.45rem;padding:0 .3rem;}
+  .book-cell{
+    padding:.7rem .2rem;border-radius:11px;border:1px solid var(--line);
+    background:var(--card);font-family:'Noto Serif KR';font-size:.78rem;font-weight:500;
+    color:var(--ink-soft);text-align:center;line-height:1.25;word-break:keep-all;
+  }
+  .book-cell.on{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .book-cell:active{transform:scale(.95);}
+
+  /* chapter grid */
+  .chap-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:.45rem;padding:.3rem;}
+  .chap-cell{
+    aspect-ratio:1;border-radius:10px;border:1px solid var(--line);
+    background:var(--card);font-family:'Gowun Batang';font-weight:700;
+    color:var(--ink-soft);font-size:.95rem;display:grid;place-items:center;
+  }
+  .chap-cell.on{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+  .chap-cell:active{transform:scale(.92);}
+
+  /* ---------- Verse action sheet ---------- */
+  .vaction{
+    position:fixed;left:0;right:0;bottom:0;z-index:13;
+    background:var(--paper);border-radius:22px 22px 0 0;
+    transform:translateY(102%);transition:transform .3s cubic-bezier(.32,.72,0,1);
+    padding:1rem 1.2rem calc(1.2rem + env(safe-area-inset-bottom));
+    box-shadow:0 -6px 30px rgba(43,38,32,.25);
+  }
+  .vaction.show{transform:translateY(0);}
+  .vaction .vref{font-family:'Gowun Batang';font-weight:700;font-size:1rem;margin-bottom:.2rem;}
+  .vaction .vtext{font-size:.9rem;color:var(--ink-soft);line-height:1.6;margin-bottom:1rem;max-height:5rem;overflow:auto;word-break:keep-all;}
+  .hl-row{display:flex;gap:.7rem;margin-bottom:1rem;justify-content:center;}
+  .hl-dot{width:38px;height:38px;border-radius:50%;border:2px solid rgba(0,0,0,.08);}
+  .hl-dot.clear{background:var(--card);display:grid;place-items:center;color:var(--ink-faint);border-style:dashed;}
+  .hl-dot:active{transform:scale(.88);}
+  .vact-btns{display:flex;gap:.6rem;}
+  .vact-btns button{
+    flex:1;padding:.8rem;border-radius:12px;border:1px solid var(--line);
+    background:var(--card);font-family:'Noto Serif KR';font-weight:500;font-size:.86rem;
+    color:var(--ink);display:flex;align-items:center;justify-content:center;gap:.4rem;
+  }
+  .vact-btns button.primary{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .vact-btns button svg{width:16px;height:16px;}
+
+  /* ---------- Notes list ---------- */
+  .note-card{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:.9rem 1rem;margin-bottom:.7rem;box-shadow:0 1px 3px var(--shadow);
+  }
+  .note-card .nref{font-family:'Gowun Batang';font-weight:700;font-size:.86rem;color:var(--accent-deep);margin-bottom:.3rem;display:flex;justify-content:space-between;}
+  .note-card .nref .del{color:var(--ink-faint);background:none;border:none;font-size:.78rem;}
+  .note-card .nverse{font-size:.82rem;color:var(--ink-soft);line-height:1.55;margin-bottom:.45rem;padding-left:.6rem;border-left:2px solid var(--gold);word-break:keep-all;}
+  .note-card .nbody{font-size:.9rem;line-height:1.6;white-space:pre-wrap;word-break:keep-all;}
+  .empty{text-align:center;color:var(--ink-faint);font-size:.9rem;padding:3rem 1rem;line-height:1.7;}
+  .empty svg{width:38px;height:38px;opacity:.4;margin-bottom:.7rem;}
+
+  /* note editor */
+  .note-edit textarea{
+    width:100%;min-height:140px;border:1px solid var(--line);border-radius:12px;
+    padding:.85rem;font-family:'Noto Serif KR';font-size:1rem;line-height:1.65;
+    background:var(--card);color:var(--ink);resize:none;
+  }
+  .note-edit textarea:focus{outline:none;border-color:var(--accent);}
+
+  /* search */
+  .search-box{display:flex;gap:.5rem;padding:0 .3rem 1rem;flex-shrink:0;}
+  .search-box input{
+    flex:1;padding:.75rem 1rem;border:1px solid var(--line);border-radius:12px;
+    font-family:'Noto Serif KR';font-size:.95rem;background:var(--card);color:var(--ink);
+  }
+  .search-box input:focus{outline:none;border-color:var(--accent);}
+  .sresult{
+    padding:.8rem;border-bottom:1px solid var(--line);
+  }
+  .sresult .sref{font-family:'Gowun Batang';font-weight:700;font-size:.82rem;color:var(--accent-deep);margin-bottom:.25rem;}
+  .sresult .stext{font-size:.9rem;line-height:1.6;color:var(--ink);word-break:keep-all;}
+  .sresult mark{background:var(--hl-yellow);color:var(--ink);padding:0 1px;}
+
+  /* settings rows */
+  .set-row{display:flex;align-items:center;justify-content:space-between;padding:1rem .6rem;border-bottom:1px solid var(--line);}
+  .set-row .lbl{font-size:.95rem;}
+  .stepper{display:flex;align-items:center;gap:.9rem;}
+  .stepper button{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-size:1.2rem;color:var(--ink);}
+  .stepper span{font-family:'Gowun Batang';font-weight:700;min-width:2.2rem;text-align:center;}
+
+  .toast{
+    position:fixed;bottom:calc(env(safe-area-inset-bottom) + 5rem);left:50%;
+    transform:translateX(-50%) translateY(20px);z-index:30;
+    background:var(--ink);color:var(--paper);padding:.65rem 1.2rem;border-radius:999px;
+    font-size:.85rem;font-family:'Noto Serif KR';opacity:0;transition:.3s;pointer-events:none;
+    box-shadow:0 4px 16px rgba(0,0,0,.3);
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<header>
+  <button class="ref-btn" id="refBtn"><span id="refLabel">창세기 1장</span><span class="chev">▼</span></button>
+  <button class="top-ico" id="searchBtn" aria-label="검색">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+  </button>
+</header>
+
+<div class="vtabs">
+  <button class="vtab on" data-v="krv">개역한글</button>
+  <button class="vtab" data-v="kjv">KJV</button>
+  <button class="vtab dual" data-v="dual">한·영</button>
+</div>
+
+<main id="reader"></main>
+<div class="loading" id="loading" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:4;background:var(--paper);"><div class="spin"></div></div>
+
+<nav class="bottom">
+  <button class="on" data-tab="read">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5a2 2 0 012-2h5v17H6a2 2 0 00-2 2V5z"/><path d="M20 5a2 2 0 00-2-2h-5v17h5a2 2 0 012 2V5z"/></svg>
+    읽기
+  </button>
+  <button data-tab="notes">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 3h11l4 4v14a1 1 0 01-1 1H5a1 1 0 01-1-1V4a1 1 0 011-1z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>
+    노트
+  </button>
+  <button data-tab="book">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 4v16"/></svg>
+    목차
+  </button>
+  <button data-tab="settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>
+    설정
+  </button>
+</nav>
+
+<!-- Book/Chapter picker sheet -->
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="pickerSheet">
+  <div class="grip"></div>
+  <h2><span id="pickerTitle">성경 선택</span><button class="x" data-close>닫기</button></h2>
+  <div class="sheet-body" id="pickerBody"></div>
+</div>
+
+<!-- Notes sheet -->
+<div class="sheet" id="notesSheet">
+  <div class="grip"></div>
+  <h2><span>나의 노트</span><button class="x" data-close>닫기</button></h2>
+  <div class="sheet-body" id="notesBody"></div>
+</div>
+
+<!-- Search sheet -->
+<div class="sheet" id="searchSheet">
+  <div class="grip"></div>
+  <h2><span>구절 검색</span><button class="x" data-close>닫기</button></h2>
+  <div class="search-box">
+    <input id="searchInput" placeholder="단어 또는 구절 입력…" autocomplete="off">
+  </div>
+  <div class="sheet-body" id="searchBody"><div class="empty">검색어를 입력하세요</div></div>
+</div>
+
+<!-- Settings sheet -->
+<div class="sheet" id="settingsSheet">
+  <div class="grip"></div>
+  <h2><span>설정</span><button class="x" data-close>닫기</button></h2>
+  <div class="sheet-body">
+    <div class="set-row">
+      <span class="lbl">글자 크기</span>
+      <div class="stepper">
+        <button id="fontMinus">−</button><span id="fontVal">18</span><button id="fontPlus">+</button>
+      </div>
+    </div>
+    <div class="set-row">
+      <span class="lbl">줄 간격</span>
+      <div class="stepper">
+        <button id="lineMinus">−</button><span id="lineVal">2.0</span><button id="linePlus">+</button>
+      </div>
+    </div>
+    <div class="empty" style="padding:2rem 1rem 1rem;font-size:.8rem;">
+      개역한글 · KJV<br>전체 66권 · 31,000여 구절<br><br>노트와 형광펜은 이 기기에 저장됩니다.
+    </div>
+  </div>
+</div>
+
+<!-- Verse action sheet -->
+<div class="vaction" id="vaction">
+  <div class="vref" id="vaRef"></div>
+  <div class="vtext" id="vaText"></div>
+  <div class="hl-row">
+    <button class="hl-dot" style="background:var(--hl-yellow)" data-hl="yellow"></button>
+    <button class="hl-dot" style="background:var(--hl-green)" data-hl="green"></button>
+    <button class="hl-dot" style="background:var(--hl-blue)" data-hl="blue"></button>
+    <button class="hl-dot" style="background:var(--hl-pink)" data-hl="pink"></button>
+    <button class="hl-dot clear" data-hl="">✕</button>
+  </div>
+  <div class="vact-btns">
+    <button id="vaNote">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>
+      노트
+    </button>
+    <button id="vaCopy">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg>
+      복사
+    </button>
+  </div>
+</div>
+
+<!-- Note editor sheet -->
+<div class="sheet" id="noteEditSheet">
+  <div class="grip"></div>
+  <h2><span id="noteEditTitle">노트 작성</span><button class="x" id="noteSave" style="color:var(--accent);font-weight:700;">저장</button></h2>
+  <div class="sheet-body note-edit">
+    <div class="note-card" style="margin-bottom:1rem;box-shadow:none;">
+      <div class="nverse" id="noteEditVerse"></div>
+    </div>
+    <textarea id="noteText" placeholder="이 구절에 대한 묵상이나 메모를 남겨보세요…"></textarea>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ DATA / META ============ */
+const META={"books_kr":["창세기","출애굽기","레위기","민수기","신명기","여호수아","사사기","룻기","사무엘상","사무엘하","열왕기상","열왕기하","역대상","역대하","에스라","느헤미야","에스더","욥기","시편","잠언","전도서","아가","이사야","예레미야","예레미야애가","에스겔","다니엘","호세아","요엘","아모스","오바댜","요나","미가","나훔","하박국","스바냐","학개","스가랴","말라기","마태복음","마가복음","누가복음","요한복음","사도행전","로마서","고린도전서","고린도후서","갈라디아서","에베소서","빌립보서","골로새서","데살로니가전서","데살로니가후서","디모데전서","디모데후서","디도서","빌레몬서","히브리서","야고보서","베드로전서","베드로후서","요한일서","요한이서","요한삼서","유다서","요한계시록"],"books_en":["Genesis","Exodus","Leviticus","Numbers","Deuteronomy","Joshua","Judges","Ruth","1 Samuel","2 Samuel","1 Kings","2 Kings","1 Chronicles","2 Chronicles","Ezra","Nehemiah","Esther","Job","Psalms","Proverbs","Ecclesiastes","Song of Solomon","Isaiah","Jeremiah","Lamentations","Ezekiel","Daniel","Hosea","Joel","Amos","Obadiah","Jonah","Micah","Nahum","Habakkuk","Zephaniah","Haggai","Zechariah","Malachi","Matthew","Mark","Luke","John","Acts","Romans","1 Corinthians","2 Corinthians","Galatians","Ephesians","Philippians","Colossians","1 Thessalonians","2 Thessalonians","1 Timothy","2 Timothy","Titus","Philemon","Hebrews","James","1 Peter","2 Peter","1 John","2 John","3 John","Jude","Revelation"],"chapters":{"1":50,"2":40,"3":27,"4":36,"5":34,"6":24,"7":21,"8":4,"9":31,"10":24,"11":22,"12":25,"13":29,"14":36,"15":10,"16":13,"17":10,"18":42,"19":150,"20":31,"21":12,"22":8,"23":66,"24":52,"25":5,"26":48,"27":12,"28":14,"29":3,"30":9,"31":1,"32":4,"33":7,"34":3,"35":3,"36":3,"37":2,"38":14,"39":4,"40":28,"41":16,"42":24,"43":21,"44":28,"45":16,"46":16,"47":13,"48":6,"49":6,"50":4,"51":4,"52":5,"53":3,"54":6,"55":4,"56":3,"57":1,"58":13,"59":5,"60":5,"61":3,"62":5,"63":1,"64":1,"65":1,"66":22}};
+const OT_END=39; // 1..39 구약, 40..66 신약
+
+/* ============ STATE ============ */
+let DB={krv:null,kjv:null};      // loaded lazily
+let state={
+  book:1, chapter:1, version:'krv'
+};
+let settings=JSON.parse(localStorage.getItem('bn_settings')||'{"font":18,"line":2.0}');
+let marks=JSON.parse(localStorage.getItem('bn_marks')||'{}');   // "b-c-v":"yellow"
+let notes=JSON.parse(localStorage.getItem('bn_notes')||'{}');   // "b-c-v":{text,ts}
+let lastPos=JSON.parse(localStorage.getItem('bn_pos')||'null');
+if(lastPos){state.book=lastPos.book;state.chapter=lastPos.chapter;state.version=lastPos.version;}
+
+const save={
+  settings:()=>localStorage.setItem('bn_settings',JSON.stringify(settings)),
+  marks:()=>localStorage.setItem('bn_marks',JSON.stringify(marks)),
+  notes:()=>localStorage.setItem('bn_notes',JSON.stringify(notes)),
+  pos:()=>localStorage.setItem('bn_pos',JSON.stringify({book:state.book,chapter:state.chapter,version:state.version}))
+};
+
+/* ============ HELPERS ============ */
+const $=s=>document.querySelector(s);
+const $$=s=>document.querySelectorAll(s);
+const key=(b,c,v)=>`${b}-${c}-${v}`;
+const bookName=(b,en)=>en?META.books_en[b-1]:META.books_kr[b-1];
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1600);}
+function applyTypography(){
+  document.documentElement.style.setProperty('--reader-size',(settings.font/16)+'rem');
+  document.documentElement.style.setProperty('--reader-leading',settings.line);
+  $('#fontVal').textContent=settings.font;
+  $('#lineVal').textContent=settings.line.toFixed(1);
+}
+
+/* ============ DATA LOADING ============ */
+async function ensureData(ver){
+  const need = ver==='dual' ? ['krv','kjv'] : [ver];
+  for(const v of need){
+    if(!DB[v]){
+      const res=await fetch(v+'.json');
+      DB[v]=await res.json();
+    }
+  }
+}
+
+/* ============ RENDER READER ============ */
+async function render(){
+  const {book,chapter,version}=state;
+  $('#refLabel').textContent=`${bookName(book)} ${chapter}장`;
+  const need = version==='dual' ? ['krv','kjv'] : [version==='kjv'?'kjv':'krv'];
+  const mustFetch = need.some(v=>!DB[v]);
+  if(mustFetch) $('#loading').style.display='grid';
+  await ensureData(version);
+  $('#loading').style.display='none';
+
+  const main=$('#reader');
+  main.scrollTop=0;
+  let html=`<div class="chap-head"><div class="bk">${bookName(book)}</div><div class="num">${chapter}</div></div>`;
+
+  const primary = version==='kjv' ? 'kjv' : 'krv';
+  const chap = DB[primary][book] && DB[primary][book][chapter] ? DB[primary][book][chapter] : {};
+  const verseNums = Object.keys(chap).map(Number).sort((a,b)=>a-b);
+
+  for(const v of verseNums){
+    const k=key(book,chapter,v);
+    const hl=marks[k]?` hl-${marks[k]}`:'';
+    const note=notes[k]?' has-note':'';
+    if(version==='dual'){
+      const kr=(DB.krv[book]&&DB.krv[book][chapter]&&DB.krv[book][chapter][v])||'';
+      const en=(DB.kjv[book]&&DB.kjv[book][chapter]&&DB.kjv[book][chapter][v])||'';
+      html+=`<span class="verse${hl}${note}" data-v="${v}"><span class="vn">${v}</span>${kr}</span>`;
+      html+=`<span class="verse dual-en" data-v="${v}"><span class="vn">${v}</span>${en}</span>`;
+    }else{
+      html+=`<span class="verse${hl}${note}" data-v="${v}"><span class="vn">${v}</span>${chap[v]}</span>`;
+    }
+  }
+
+  const maxCh=META.chapters[book];
+  const totalBooks=66;
+  const atFirst=(book===1&&chapter===1);
+  const atLast=(book===totalBooks&&chapter===maxCh);
+  html+=`<div class="chap-nav">
+    <button id="prevCh" ${atFirst?'disabled':''}>‹ 이전</button>
+    <button id="nextCh" ${atLast?'disabled':''}>다음 ›</button>
+  </div>`;
+
+  main.innerHTML=html;
+  save.pos();
+
+  $('#prevCh') && ($('#prevCh').onclick=()=>navChapter(-1));
+  $('#nextCh') && ($('#nextCh').onclick=()=>navChapter(1));
+
+  // verse tap
+  $$('#reader .verse:not(.dual-en)').forEach(el=>{
+    el.onclick=()=>openVerseAction(book,chapter,parseInt(el.dataset.v));
+  });
+}
+
+function navChapter(dir){
+  let {book,chapter}=state;
+  const maxCh=META.chapters[book];
+  chapter+=dir;
+  if(chapter<1){
+    book--; if(book<1){book=1;chapter=1;} else chapter=META.chapters[book];
+  }else if(chapter>maxCh){
+    book++; if(book>66){book=66;chapter=META.chapters[66];} else chapter=1;
+  }
+  state.book=book;state.chapter=chapter;
+  render();
+}
+
+/* ============ VERSION TABS ============ */
+$$('.vtab').forEach(t=>{
+  t.onclick=()=>{
+    $$('.vtab').forEach(x=>x.classList.remove('on'));
+    t.classList.add('on');
+    state.version=t.dataset.v;
+    render();
+  };
+});
+
+/* ============ SHEETS ============ */
+const scrim=$('#scrim');
+function openSheet(id){scrim.classList.add('show');$('#'+id).classList.add('show');}
+function closeSheets(){
+  scrim.classList.remove('show');
+  $$('.sheet').forEach(s=>s.classList.remove('show'));
+  $('#vaction').classList.remove('show');
+}
+scrim.onclick=closeSheets;
+$$('[data-close]').forEach(b=>b.onclick=closeSheets);
+
+/* ---- bottom nav ---- */
+$$('nav.bottom button').forEach(b=>{
+  b.onclick=()=>{
+    const tab=b.dataset.tab;
+    if(tab==='read'){closeSheets();}
+    else if(tab==='book'){openPicker();}
+    else if(tab==='notes'){openNotes();}
+    else if(tab==='settings'){openSheet('settingsSheet');}
+    $$('nav.bottom button').forEach(x=>x.classList.toggle('on',x===b||(tab!=='read'&&false)));
+    if(tab!=='read'){ // keep read highlighted baseline
+      $$('nav.bottom button').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on');
+    }
+  };
+});
+
+/* ============ BOOK / CHAPTER PICKER ============ */
+let pickerMode='book'; // 'book' | 'chapter'
+let pickBook=null;
+$('#refBtn').onclick=openPicker;
+
+function openPicker(){
+  pickerMode='book';
+  renderPicker();
+  openSheet('pickerSheet');
+}
+function renderPicker(){
+  const body=$('#pickerBody');
+  if(pickerMode==='book'){
+    $('#pickerTitle').textContent='성경 선택';
+    let h='<div class="testament-lbl">구약</div><div class="book-grid">';
+    for(let b=1;b<=OT_END;b++){
+      h+=`<button class="book-cell${b===state.book?' on':''}" data-b="${b}">${META.books_kr[b-1]}</button>`;
+    }
+    h+='</div><div class="testament-lbl">신약</div><div class="book-grid">';
+    for(let b=OT_END+1;b<=66;b++){
+      h+=`<button class="book-cell${b===state.book?' on':''}" data-b="${b}">${META.books_kr[b-1]}</button>`;
+    }
+    h+='</div>';
+    body.innerHTML=h;
+    body.querySelectorAll('.book-cell').forEach(c=>{
+      c.onclick=()=>{pickBook=parseInt(c.dataset.b);pickerMode='chapter';renderPicker();body.scrollTop=0;};
+    });
+  }else{
+    $('#pickerTitle').innerHTML=`<button style="background:none;border:none;color:var(--accent);font-family:'Gowun Batang';font-weight:700;font-size:1.15rem;">‹ ${META.books_kr[pickBook-1]}</button>`;
+    $('#pickerTitle').querySelector('button').onclick=()=>{pickerMode='book';renderPicker();};
+    const maxCh=META.chapters[pickBook];
+    let h='<div class="chap-grid">';
+    for(let c=1;c<=maxCh;c++){
+      const on=(pickBook===state.book&&c===state.chapter)?' on':'';
+      h+=`<button class="chap-cell${on}" data-c="${c}">${c}</button>`;
+    }
+    h+='</div>';
+    body.innerHTML=h;
+    body.querySelectorAll('.chap-cell').forEach(c=>{
+      c.onclick=()=>{
+        state.book=pickBook;state.chapter=parseInt(c.dataset.c);
+        closeSheets();render();
+        $$('nav.bottom button').forEach(x=>x.classList.remove('on'));
+        document.querySelector('nav.bottom button[data-tab=read]').classList.add('on');
+      };
+    });
+  }
+}
+
+/* ============ VERSE ACTION ============ */
+let curVerse=null;
+function openVerseAction(b,c,v){
+  curVerse={b,c,v};
+  const kr=(DB.krv&&DB.krv[b]&&DB.krv[b][c]&&DB.krv[b][c][v])||'';
+  const txt=(state.version==='kjv')
+      ? (DB.kjv[b][c][v]||'')
+      : kr;
+  $('#vaRef').textContent=`${bookName(b)} ${c}:${v}`;
+  $('#vaText').innerHTML=txt;
+  $('#vaction').classList.add('show');
+  scrim.classList.add('show');
+}
+$$('.hl-dot').forEach(d=>{
+  d.onclick=()=>{
+    const {b,c,v}=curVerse;const k=key(b,c,v);
+    const val=d.dataset.hl;
+    if(val){marks[k]=val;}else{delete marks[k];}
+    save.marks();
+    closeSheets();render();
+  };
+});
+$('#vaCopy').onclick=()=>{
+  const {b,c,v}=curVerse;
+  const kr=(DB.krv&&DB.krv[b]&&DB.krv[b][c]&&DB.krv[b][c][v])||'';
+  const plain=kr.replace(/<[^>]+>/g,'');
+  navigator.clipboard.writeText(`${bookName(b)} ${c}:${v} ${plain}`).then(()=>toast('복사되었습니다'));
+  closeSheets();
+};
+$('#vaNote').onclick=()=>{openNoteEditor(curVerse.b,curVerse.c,curVerse.v);};
+
+/* ============ NOTE EDITOR ============ */
+let editKey=null;
+function openNoteEditor(b,c,v){
+  editKey=key(b,c,v);
+  const kr=(DB.krv&&DB.krv[b]&&DB.krv[b][c]&&DB.krv[b][c][v])||'';
+  $('#noteEditTitle').textContent=`${bookName(b)} ${c}:${v}`;
+  $('#noteEditVerse').innerHTML=kr;
+  $('#noteText').value=notes[editKey]?notes[editKey].text:'';
+  closeSheets();
+  openSheet('noteEditSheet');
+  setTimeout(()=>$('#noteText').focus(),350);
+}
+$('#noteSave').onclick=()=>{
+  const t=$('#noteText').value.trim();
+  if(t){notes[editKey]={text:t,ts:Date.now()};}
+  else{delete notes[editKey];}
+  save.notes();
+  closeSheets();render();
+  toast(t?'노트가 저장되었습니다':'노트가 삭제되었습니다');
+};
+
+/* ============ NOTES LIST ============ */
+function openNotes(){renderNotes();openSheet('notesSheet');}
+function renderNotes(){
+  const body=$('#notesBody');
+  const keys=Object.keys(notes).sort((a,b)=>notes[b].ts-notes[a].ts);
+  if(!keys.length){
+    body.innerHTML=`<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 3h11l4 4v14a1 1 0 01-1 1H5a1 1 0 01-1-1V4a1 1 0 011-1z"/><path d="M9 9h6M9 13h6"/></svg>아직 작성한 노트가 없습니다.<br>구절을 눌러 노트를 남겨보세요.</div>`;
+    return;
+  }
+  let h='';
+  for(const k of keys){
+    const [b,c,v]=k.split('-').map(Number);
+    const kr=(DB.krv&&DB.krv[b]&&DB.krv[b][c]&&DB.krv[b][c][v])||'';
+    h+=`<div class="note-card">
+      <div class="nref"><span data-go="${k}">${bookName(b)} ${c}:${v}</span><button class="del" data-del="${k}">삭제</button></div>
+      <div class="nverse" data-go="${k}">${kr}</div>
+      <div class="nbody">${notes[k].text.replace(/</g,'&lt;')}</div>
+    </div>`;
+  }
+  body.innerHTML=h;
+  body.querySelectorAll('[data-del]').forEach(btn=>{
+    btn.onclick=()=>{delete notes[btn.dataset.del];save.notes();renderNotes();render();toast('삭제되었습니다');};
+  });
+  body.querySelectorAll('[data-go]').forEach(el=>{
+    el.onclick=()=>{
+      const [b,c]=el.dataset.go.split('-').map(Number);
+      state.book=b;state.chapter=c;closeSheets();render();
+      $$('nav.bottom button').forEach(x=>x.classList.remove('on'));
+      document.querySelector('nav.bottom button[data-tab=read]').classList.add('on');
+    };
+  });
+}
+
+/* ============ SEARCH ============ */
+$('#searchBtn').onclick=()=>{openSheet('searchSheet');setTimeout(()=>$('#searchInput').focus(),350);};
+let searchTimer=null;
+$('#searchInput').oninput=e=>{
+  clearTimeout(searchTimer);
+  searchTimer=setTimeout(()=>doSearch(e.target.value.trim()),250);
+};
+async function doSearch(q){
+  const body=$('#searchBody');
+  if(q.length<1){body.innerHTML='<div class="empty">검색어를 입력하세요</div>';return;}
+  if(q.length<2){body.innerHTML='<div class="empty">두 글자 이상 입력하세요</div>';return;}
+  body.innerHTML='<div class="loading" style="position:relative;height:80px;"><div class="spin"></div></div>';
+  await ensureData(state.version==='dual'?'krv':state.version);
+  const src = state.version==='kjv' ? DB.kjv : DB.krv;
+  const lowQ=q.toLowerCase();
+  let results=[];
+  outer:
+  for(let b=1;b<=66;b++){
+    if(!src[b])continue;
+    for(const c in src[b]){
+      for(const v in src[b][c]){
+        const raw=src[b][c][v];
+        const plain=raw.replace(/<[^>]+>/g,'');
+        if(plain.toLowerCase().includes(lowQ)){
+          results.push({b,c:+c,v:+v,text:plain});
+          if(results.length>=300)break outer;
+        }
+      }
+    }
+  }
+  if(!results.length){body.innerHTML=`<div class="empty">"${q}"<br>검색 결과가 없습니다</div>`;return;}
+  const esc=s=>s.replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
+  const re=new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi');
+  let h=`<div style="padding:.3rem .6rem 1rem;color:var(--ink-faint);font-size:.8rem;">${results.length}개 구절${results.length>=300?' (300개까지 표시)':''}</div>`;
+  for(const r of results){
+    const hi=esc(r.text).replace(re,'<mark>$1</mark>');
+    h+=`<div class="sresult" data-go="${r.b}-${r.c}-${r.v}">
+      <div class="sref">${bookName(r.b)} ${r.c}:${r.v}</div>
+      <div class="stext">${hi}</div></div>`;
+  }
+  body.innerHTML=h;
+  body.querySelectorAll('[data-go]').forEach(el=>{
+    el.onclick=()=>{
+      const [b,c]=el.dataset.go.split('-').map(Number);
+      state.book=b;state.chapter=c;closeSheets();render();
+      $$('nav.bottom button').forEach(x=>x.classList.remove('on'));
+      document.querySelector('nav.bottom button[data-tab=read]').classList.add('on');
+    };
+  });
+}
+
+/* ============ SETTINGS ============ */
+$('#fontPlus').onclick=()=>{settings.font=Math.min(28,settings.font+1);applyTypography();save.settings();};
+$('#fontMinus').onclick=()=>{settings.font=Math.max(14,settings.font-1);applyTypography();save.settings();};
+$('#linePlus').onclick=()=>{settings.line=Math.min(2.8,+(settings.line+0.1).toFixed(1));applyTypography();save.settings();};
+$('#lineMinus').onclick=()=>{settings.line=Math.max(1.4,+(settings.line-0.1).toFixed(1));applyTypography();save.settings();};
+
+/* ============ SWIPE (chapter nav) ============ */
+let tsx=0,tsy=0;
+const main=$('#reader');
+main.addEventListener('touchstart',e=>{tsx=e.touches[0].clientX;tsy=e.touches[0].clientY;},{passive:true});
+main.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-tsx;
+  const dy=e.changedTouches[0].clientY-tsy;
+  if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.8){
+    navChapter(dx<0?1:-1);
+  }
+},{passive:true});
+
+/* ============ INIT ============ */
+applyTypography();
+// reflect saved version tab
+$$('.vtab').forEach(t=>t.classList.toggle('on',t.dataset.v===state.version));
+render();
+
+// register service worker
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
